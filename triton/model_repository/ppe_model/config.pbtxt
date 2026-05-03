@@ -1,0 +1,25 @@
+name: "ppe_model"
+platform: "onnxruntime_onnx"
+max_batch_size: 1
+input [
+  {
+    name: "images"
+    data_type: TYPE_FP32
+    dims: [ 3, 640, 640 ]
+  }
+]
+output [
+  {
+    name: "output0"
+    data_type: TYPE_FP32
+    # ONNX output has rank 3 with dynamic dims (e.g. [-1, -1, -1]).
+    # Since `max_batch_size` > 0, Triton prepends a batch dim, so
+    # specify two dynamic dims here to make the full shape [-1,-1,-1].
+    dims: [ -1, -1 ]
+  }
+]
+instance_group [
+  {
+    kind: KIND_CPU
+  }
+]

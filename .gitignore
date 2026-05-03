@@ -1,0 +1,16 @@
+.venv/
+venv/
+.vscode/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+app/uploads/*
+!app/uploads/.gitkeep
+*.log
+*.tmp
+Thumbs.db
+.DS_Store

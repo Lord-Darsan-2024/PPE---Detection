@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PPE Detection Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">YOLOv8 PPE detection</p>
+        <h1>Fast helmet compliance checks for construction sites.</h1>
+        <p class="subcopy">
+          Upload an image, inspect the detected people, and review compliance in one lightweight FastAPI dashboard.
+        </p>
+      </div>
+      <div class="hero-card">
+        <div class="hero-metric">
+          <span>Model</span>
+          <strong>YOLOv8</strong>
+        </div>
+        <div class="hero-metric">
+          <span>Backend</span>
+          <strong>FastAPI</strong>
+        </div>
+        <div class="hero-metric">
+          <span>UI</span>
+          <strong>Pure HTML/CSS/JS</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="upload-grid">
+      <article class="panel upload-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">Step 1</p>
+            <h2>Upload an image</h2>
+          </div>
+          <span class="pill">Drag &amp; drop</span>
+        </div>
+
+        <form id="uploadForm" class="upload-form">
+          <label id="dropZone" class="drop-zone" for="imageInput">
+            <input id="imageInput" name="image" type="file" accept="image/*" hidden />
+            <div class="drop-zone-inner">
+              <div class="drop-icon">+</div>
+              <p>Drop an image here or click to browse</p>
+              <span>JPG, PNG, WEBP supported</span>
+            </div>
+          </label>
+          <div class="actions">
+            <button type="submit" class="primary-btn">Run detection</button>
+            <button type="button" id="clearBtn" class="secondary-btn">Clear</button>
+          </div>
+        </form>
+
+        <div id="status" class="status">Waiting for image upload.</div>
+      </article>
+
+      <article class="panel preview-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">Step 2</p>
+            <h2>Preview and result</h2>
+          </div>
+        </div>
+
+        <div class="preview-grid">
+          <figure>
+            <figcaption>Uploaded image</figcaption>
+            <img id="uploadedPreview" alt="Uploaded preview" />
+          </figure>
+          <figure>
+            <figcaption>Processed image</figcaption>
+            <img id="processedPreview" alt="Processed preview" />
+          </figure>
+        </div>
+      </article>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card stat-blue">
+        <span>Total persons</span>
+        <strong id="totalPersons">0</strong>
+      </article>
+      <article class="stat-card stat-green">
+        <span>With helmet</span>
+        <strong id="withHelmet">0</strong>
+      </article>
+      <article class="stat-card stat-orange">
+        <span>Without helmet</span>
+        <strong id="withoutHelmet">0</strong>
+      </article>
+      <article class="stat-card stat-dark">
+        <span>Compliance score</span>
+        <strong><span id="scoreValue">0</span>%</strong>
+      </article>
+    </section>
+
+    <section class="panel report-panel">
+      <div class="panel-header">
+        <div>
+          <p class="panel-kicker">Safety assessment</p>
+          <h2>Compliance report</h2>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+        <div class="progress-labels">
+          <span>0%</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <p id="reportText" class="report-text">Upload an image to generate the report.</p>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('uploadForm');
+    const input = document.getElementById('imageInput');
+    const dropZone = document.getElementById('dropZone');
+    const clearBtn = document.getElementById('clearBtn');
+    const status = document.getElementById('status');
+    const uploadedPreview = document.getElementById('uploadedPreview');
+    const processedPreview = document.getElementById('processedPreview');
+    const totalPersons = document.getElementById('totalPersons');
+    const withHelmet = document.getElementById('withHelmet');
+    const withoutHelmet = document.getElementById('withoutHelmet');
+    const scoreValue = document.getElementById('scoreValue');
+    const progressBar = document.getElementById('progressBar');
+    const reportText = document.getElementById('reportText');
+
+    let selectedFile = null;
+    let objectUrl = null;
+
+    function resetDashboard() {
+      selectedFile = null;
+      input.value = '';
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+      uploadedPreview.removeAttribute('src');
+      processedPreview.removeAttribute('src');
+      totalPersons.textContent = '0';
+      withHelmet.textContent = '0';
+      withoutHelmet.textContent = '0';
+      scoreValue.textContent = '0';
+      progressBar.style.width = '0%';
+      reportText.textContent = 'Upload an image to generate the report.';
+      status.textContent = 'Waiting for image upload.';
+    }
+
+    function setPreview(file) {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+      objectUrl = URL.createObjectURL(file);
+      uploadedPreview.src = objectUrl;
+      uploadedPreview.classList.add('visible');
+      status.textContent = `Selected ${file.name}`;
+    }
+
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      selectedFile = file;
+      setPreview(file);
+    });
+
+    dropZone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      dropZone.classList.add('dragging');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragging');
+    });
+
+    dropZone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dropZone.classList.remove('dragging');
+      const file = event.dataTransfer.files && event.dataTransfer.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        status.textContent = 'Please drop a valid image file.';
+        return;
+      }
+      selectedFile = file;
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      input.files = dataTransfer.files;
+      setPreview(file);
+    });
+
+    clearBtn.addEventListener('click', resetDashboard);
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!selectedFile && input.files.length === 0) {
+        status.textContent = 'Choose an image before running detection.';
+        return;
+      }
+
+      const file = selectedFile || input.files[0];
+      const formData = new FormData();
+      formData.append('image', file);
+
+      status.textContent = 'Analyzing image...';
+
+      try {
+        const response = await fetch('/predict', {
+          method: 'POST',
+          body: formData,
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || 'Prediction failed.');
+        }
+
+        totalPersons.textContent = data.total_persons;
+        withHelmet.textContent = data.with_helmet;
+        withoutHelmet.textContent = data.without_helmet;
+        scoreValue.textContent = Number(data.compliance_score).toFixed(2).replace(/\.00$/, '');
+        progressBar.style.width = `${Math.max(0, Math.min(100, data.compliance_score))}%`;
+        processedPreview.src = data.image_url + `?t=${Date.now()}`;
+        processedPreview.classList.add('visible');
+        if (!uploadedPreview.src || uploadedPreview.src.startsWith('data:')) {
+          uploadedPreview.src = data.uploaded_image_url + `?t=${Date.now()}`;
+          uploadedPreview.classList.add('visible');
+        }
+        reportText.textContent = data.report;
+        status.textContent = data.total_persons > 0
+          ? 'Detection completed successfully.'
+          : 'No persons detected. Try a clearer, closer image or better lighting.';
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+
+    resetDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+version: '3.9'
+
+services:
+  triton:
+    image: lucasblue/tritonserver-onnx:24.04-cpu
+    container_name: triton_server
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    volumes:
+      - ./model_repository:/models
+    command: tritonserver --model-repository=/models
+    restart: unless-stopped
+    networks:
+      - ppe_network
+
+networks:
+  ppe_network:
+    driver: bridge
