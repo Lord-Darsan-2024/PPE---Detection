@@ -1,0 +1,21 @@
+.git
+.gitignore
+.venv
+venv
+.vscode
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.mypy_cache
+.ruff_cache
+app/uploads
+content
+sample pic 1.webp
+sample pic 2.webp
+sample pic 3.jpg
+sample_test.jpg
+README.md
+validate_system.py
+*.log
